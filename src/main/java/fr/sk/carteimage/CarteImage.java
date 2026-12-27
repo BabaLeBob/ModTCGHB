@@ -24,12 +24,14 @@ public class CarteImage implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Cartes.charger();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(PlateauScreen::tick);
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof AbstractContainerScreen<?>)) return;
             Cartes.rechargerSiModifie();
             ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> dessiner(graphics, s, mouseX));
             ScreenKeyboardEvents.afterKeyPress(screen).register((s, event) -> {
                 if (event.key() == TOUCHE_COPIER) copier(s);
+                if (event.key() == PlateauScreen.TOUCHE) PlateauScreen.actif = true;
             });
         });
     }

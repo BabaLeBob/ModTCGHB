@@ -34,7 +34,7 @@ final class Cartes {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final List<Carte> CARTES = new ArrayList<>();
     private static final Map<String, Image> IMAGES = new HashMap<>();
-    private static FileTime date;
+    private static FileTime date, dateDossier;
     private static int compteur;
 
     static String nettoyer(String s) {
@@ -53,7 +53,8 @@ final class Cartes {
 
     static void rechargerSiModifie() {
         try {
-            if (!Files.exists(CONFIG) || !Files.getLastModifiedTime(CONFIG).equals(date)) charger();
+            if (!Files.exists(CONFIG) || !Files.getLastModifiedTime(CONFIG).equals(date)
+                    || !Files.getLastModifiedTime(DOSSIER).equals(dateDossier)) charger();
         } catch (Exception e) {
             LOG.warn("Lecture impossible", e);
         }
@@ -68,6 +69,7 @@ final class Cartes {
                 }
             }
             date = Files.getLastModifiedTime(CONFIG);
+            dateDossier = Files.getLastModifiedTime(DOSSIER);
             CARTES.clear();
             IMAGES.values().forEach(i -> {
                 if (i != null) Minecraft.getInstance().getTextureManager().release(i.id());
@@ -94,6 +96,12 @@ final class Cartes {
         } catch (Exception e) {
             LOG.error("Erreur dans cartes.json (virgule ou guillemet ?)", e);
         }
+    }
+
+    static Image trouver(net.minecraft.world.item.ItemStack stack) {
+        var lore = stack.get(net.minecraft.core.component.DataComponents.LORE);
+        if (lore == null) return null;
+        return trouver(lore.lines().stream().map(c -> nettoyer(c.getString())).toList());
     }
 
     static Image trouver(List<String> lore) {
