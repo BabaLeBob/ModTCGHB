@@ -34,7 +34,7 @@ final class Cartes {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final List<Carte> CARTES = new ArrayList<>();
     private static final Map<String, Image> IMAGES = new HashMap<>();
-    private static FileTime date, dateDossier;
+    private static FileTime date, dateDossier, datePlateau;
     private static int compteur;
 
     static String nettoyer(String s) {
@@ -51,10 +51,22 @@ final class Cartes {
         return GSON.toJson(o) + ",";
     }
 
+    private static FileTime datePlateau() throws java.io.IOException {
+        Path p = DOSSIER.resolve("plateau.png");
+        return Files.exists(p) ? Files.getLastModifiedTime(p) : null;
+    }
+
+    /** Fond personnalisé du plateau, ou null s'il n'y en a pas. */
+    static Image plateau() {
+        if (!IMAGES.containsKey("plateau.png")) IMAGES.put("plateau.png", lireImage("plateau.png"));
+        return IMAGES.get("plateau.png");
+    }
+
     static void rechargerSiModifie() {
         try {
             if (!Files.exists(CONFIG) || !Files.getLastModifiedTime(CONFIG).equals(date)
-                    || !Files.getLastModifiedTime(DOSSIER).equals(dateDossier)) charger();
+                    || !Files.getLastModifiedTime(DOSSIER).equals(dateDossier)
+                    || !Objects.equals(datePlateau(), datePlateau)) charger();
         } catch (Exception e) {
             LOG.warn("Lecture impossible", e);
         }
@@ -64,18 +76,33 @@ final class Cartes {
         try {
             Files.createDirectories(DOSSIER);
             if (!Files.exists(CONFIG)) {
-                try (InputStream in = Cartes.class.getResourceAsStream("/cartes-exemple.json")) {
-                    Files.copy(Objects.requireNonNull(in), CONFIG);
-                }
+                Files.writeString(CONFIG, "[]");
             }
             date = Files.getLastModifiedTime(CONFIG);
             dateDossier = Files.getLastModifiedTime(DOSSIER);
+            datePlateau = datePlateau();
             CARTES.clear();
             IMAGES.values().forEach(i -> {
                 if (i != null) Minecraft.getInstance().getTextureManager().release(i.id());
             });
             IMAGES.clear();
             try (Reader r = Files.newBufferedReader(CONFIG, StandardCharsets.UTF_8)) {
+                lire(r);
+            } catch (Exception e) {
+                LOG.error("Erreur dans config/carteimage/cartes.json", e);
+            }
+            try (InputStream in = Cartes.class.getResourceAsStream("/cartes/cartes.json")) {
+                lire(new java.io.InputStreamReader(Objects.requireNonNull(in), StandardCharsets.UTF_8));
+            }
+            // La carte la plus précise est testée en premier
+            CARTES.sort(Comparator.comparingInt(Carte::precision).reversed());
+            LOG.info("{} cartes chargées", CARTES.size());
+        } catch (Exception e) {
+            LOG.error("Erreur dans cartes.json (virgule ou guillemet ?)", e);
+        }
+    }
+
+    private static void lire(Reader r) {
                 for (var element : GSON.fromJson(r, JsonArray.class)) {
                     JsonObject o = element.getAsJsonObject();
                     List<Pattern> lignes = new ArrayList<>();
@@ -89,13 +116,6 @@ final class Cartes {
                     }
                     if (!lignes.isEmpty()) CARTES.add(new Carte(o.get("image").getAsString(), lignes, precision));
                 }
-            }
-            // La carte la plus précise est testée en premier
-            CARTES.sort(Comparator.comparingInt(Carte::precision).reversed());
-            LOG.info("{} cartes chargées", CARTES.size());
-        } catch (Exception e) {
-            LOG.error("Erreur dans cartes.json (virgule ou guillemet ?)", e);
-        }
     }
 
     static Image trouver(net.minecraft.world.item.ItemStack stack) {
@@ -114,8 +134,15 @@ final class Cartes {
         return null;
     }
 
+    /** Le fichier du dossier config s'il existe, sinon celui intégré au mod. */
+    private static InputStream ouvrir(String fichier) throws java.io.IOException {
+        Path p = DOSSIER.resolve(fichier);
+        return Files.exists(p) ? Files.newInputStream(p)
+                : Cartes.class.getResourceAsStream("/cartes/" + fichier);
+    }
+
     private static Image lireImage(String fichier) {
-        try (InputStream in = Files.newInputStream(DOSSIER.resolve(fichier))) {
+        try (InputStream in = ouvrir(fichier)) {
             NativeImage pixels = NativeImage.read(in);
             Identifier id = Identifier.fromNamespaceAndPath("carteimage", "carte_" + compteur++);
             Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, pixels));

@@ -46,11 +46,11 @@ public class PlateauScreen extends Screen {
         ajouter(21, 126, 168, 40, 40, noir, false);
         ajouter(22, 186, 154, 48, 68, jaune, false);
         ajouter(23, 254, 168, 40, 40, violet, true);
-        // Cartes mortes : à gauche pour le bas, à droite pour le haut
+        // Cartes mortes : à gauche pour le haut, à droite pour le bas
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 3; c++) {
-                ajouter(r * 9 + c, 6 + c * 33, 70 + r * 45, 30, 42, mort, false);
-                ajouter(r * 9 + 6 + c, 318 + c * 33, 70 + r * 45, 30, 42, mort, false);
+                ajouter(r * 9 + c, 318 + c * 33, 70 + r * 45, 30, 42, mort, false);
+                ajouter(r * 9 + 6 + c, 6 + c * 33, 70 + r * 45, 30, 42, mort, false);
             }
         }
         // Main : première rangée de l'inventaire
@@ -89,17 +89,25 @@ public class PlateauScreen extends Screen {
         g.pose().pushMatrix();
         g.pose().translate((width - LARGEUR * s) / 2, (height - HAUTEUR * s) / 2);
         g.pose().scale(s, s);
-        g.fill(0, 0, LARGEUR, 230, 0xFF1F4D36);
-        g.fill(0, 230, LARGEUR, HAUTEUR, 0xFF5A3A22);
-        g.fill(108, 114, 192, 115, 0x60FFFFFF);
-        g.fill(228, 114, 312, 115, 0x60FFFFFF);
-        g.text(font, "F7 : vue normale", 6, 6, 0xFFFFFFFF);
-        g.text(font, "Morts (bas)", 6, 58, 0xFFCCCCCC);
-        g.text(font, "Morts (haut)", 318, 58, 0xFFCCCCCC);
+        Cartes.Image fond = Cartes.plateau();
+        if (fond != null) {
+            Cartes.dessiner(g, fond, 0, 0, LARGEUR, HAUTEUR);
+        } else {
+            g.fill(0, 0, LARGEUR, 230, 0xFF1F4D36);
+            g.fill(0, 230, LARGEUR, HAUTEUR, 0xFF5A3A22);
+            g.fill(108, 114, 192, 115, 0x60FFFFFF);
+            g.fill(228, 114, 312, 115, 0x60FFFFFF);
+            g.text(font, "F7 : vue normale", 6, 6, 0xFFFFFFFF);
+            g.text(font, "Morts", 6, 58, 0xFFCCCCCC);
+            g.text(font, "Morts", 318, 58, 0xFFCCCCCC);
+        }
         Case survol = sous(mouseX, mouseY);
         for (Case c : cases) {
-            g.fill(c.x - 1, c.y - 1, c.x + c.l + 1, c.y + c.h + 1, c.couleur);
-            g.fill(c.x, c.y, c.x + c.l, c.y + c.h, c == survol ? 0xFF6A6A6A : 0xFF2B2B2B);
+            if (fond == null) {
+                g.fill(c.x - 1, c.y - 1, c.x + c.l + 1, c.y + c.h + 1, c.couleur);
+                g.fill(c.x, c.y, c.x + c.l, c.y + c.h, 0xFF2B2B2B);
+            }
+            if (c == survol) g.fill(c.x, c.y, c.x + c.l, c.y + c.h, 0x50FFFFFF);
             ItemStack stack = menu.getSlot(c.slot).getItem();
             if (!stack.isEmpty()) objet(g, stack, c.x, c.y, c.l, c.h, !c.compteur);
             if (c.compteur) {

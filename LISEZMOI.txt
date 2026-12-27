@@ -18,3 +18,7 @@ dossier de l'instance (onglet Files).
    changer le nom de l'image.
  - Chaque ligne doit être entière. * remplace une partie variable : "... Combattants\" */50"
 Les changements sont pris en compte à la prochaine ouverture d'un inventaire.
+
+CARTES INTÉGRÉES AU MOD (depuis la 1.4)
+Mets les images PNG et les blocs de cartes.json dans src/main/resources/cartes/, puis recompile.
+Un fichier du même nom dans config/carteimage/ reste prioritaire.
