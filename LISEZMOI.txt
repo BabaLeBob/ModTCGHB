@@ -1,0 +1,20 @@
+CARTE IMAGE S.K - Fabric 26.1.2 (client uniquement, nécessite Fabric API)
+
+COMPILER (une seule fois), au choix :
+A) Sur GitHub : crée un dépôt, mets-y TOUT le contenu de ce dossier, y compris le dossier
+   caché .github. Onglet Actions > build > télécharge "mod" une fois terminé.
+B) Sur ton PC : installe le JDK 25, ouvre un terminal dans ce dossier et lance
+   gradlew.bat build      (le .jar est dans build\libs)
+
+INSTALLER : dans Modrinth, instance Herobrine.fr > Upload files > choisis
+carteimage-1.0.0.jar. Vérifie que Fabric API est dans le modpack.
+
+AJOUTER TES CARTES : lance le jeu une fois, puis ouvre config/carteimage/ dans le
+dossier de l'instance (onglet Files).
+ - Dépose tes images PNG dans ce dossier.
+ - Dans cartes.json, mets un bloc par carte (nom de l'image + lignes d'identification).
+ - En jeu, survole une carte et appuie sur F8 : le bloc est copié, il reste à le coller
+   dans cartes.json (entre les crochets, sans virgule après le dernier bloc) et à
+   changer le nom de l'image.
+ - Chaque ligne doit être entière. * remplace une partie variable : "... Combattants\" */50"
+Les changements sont pris en compte à la prochaine ouverture d'un inventaire.
